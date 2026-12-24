@@ -36,7 +36,7 @@ jobs:
           npm run test:ci --prefix client
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [client-test]
     steps:
       - uses: actions/checkout@v4
