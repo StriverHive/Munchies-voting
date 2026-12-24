@@ -344,6 +344,8 @@ const bulkCreateEmployees = async (req, res) => {
     let created = 0;
     const errors = [];
     let rowNumber = 1;
+    const seenIds = new Map();
+    const seenEmails = new Map();
 
     for (const row of rows) {
       const currentRow = rowNumber++;
@@ -427,6 +429,21 @@ const bulkCreateEmployees = async (req, res) => {
       const normalizedEmployeeId = String(employeeId).trim();
       const normalizedEmail = String(email).trim().toLowerCase();
 
+      const dupIdRow = seenIds.get(normalizedEmployeeId);
+      const dupEmailRow = seenEmails.get(normalizedEmail);
+      if (!dupIdRow) seenIds.set(normalizedEmployeeId, currentRow);
+      if (!dupEmailRow) seenEmails.set(normalizedEmail, currentRow);
+      if (dupIdRow || dupEmailRow) {
+        errors.push({
+          rowNumber: currentRow,
+          employeeId,
+          reason: dupIdRow
+            ? `Duplicate employeeId "${normalizedEmployeeId}" in file (also row ${dupIdRow})`
+            : `Duplicate email "${normalizedEmail}" in file (also row ${dupEmailRow})`,
+        });
+        continue;
+      }
+
       const existing = await Employee.findOne({
         $or: [{ employeeId: normalizedEmployeeId }, { email: normalizedEmail }],
       });
@@ -434,7 +451,10 @@ const bulkCreateEmployees = async (req, res) => {
         errors.push({
           rowNumber: currentRow,
           employeeId,
-          reason: "Employee with this employeeId or email already exists",
+          reason:
+            existing.employeeId === normalizedEmployeeId
+              ? `Employee ID "${normalizedEmployeeId}" already exists in database`
+              : `Email "${normalizedEmail}" already exists in database`,
         });
         continue;
       }

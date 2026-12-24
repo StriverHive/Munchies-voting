@@ -97,7 +97,7 @@ const DashboardPage = ({ user }) => {
   };
 
   return (
-    <Card style={mainCardStyle} bodyStyle={{ padding: 32 }}>
+    <Card style={mainCardStyle} styles={{ body: { padding: 32 } }}>
       {/* Background Logo */}
       <AppBrandLogo alt="" aria-hidden style={logoOverlayStyle} />
 
@@ -140,7 +140,7 @@ const DashboardPage = ({ user }) => {
             <Card
               hoverable
               style={actionCardStyle}
-              bodyStyle={{ padding: 24 }}
+              styles={{ body: { padding: 24 } }}
               onClick={goLocations}
               onMouseEnter={(e) => {
                 Object.assign(e.currentTarget.style, cardHoverStyle);
@@ -151,7 +151,7 @@ const DashboardPage = ({ user }) => {
                 e.currentTarget.style.borderColor = "#e2e8f0";
               }}
             >
-              <Space direction="vertical" size="large" style={{ width: "100%" }}>
+              <Space orientation="vertical" size="large" style={{ width: "100%" }}>
                 <div
                   style={iconBadgeStyle(cardColors.locations.primary)}
                 >
@@ -188,7 +188,7 @@ const DashboardPage = ({ user }) => {
             <Card
               hoverable
               style={actionCardStyle}
-              bodyStyle={{ padding: 24 }}
+              styles={{ body: { padding: 24 } }}
               onClick={goEmployees}
               onMouseEnter={(e) => {
                 Object.assign(e.currentTarget.style, cardHoverStyle);
@@ -199,7 +199,7 @@ const DashboardPage = ({ user }) => {
                 e.currentTarget.style.borderColor = "#e2e8f0";
               }}
             >
-              <Space direction="vertical" size="large" style={{ width: "100%" }}>
+              <Space orientation="vertical" size="large" style={{ width: "100%" }}>
                 <div
                   style={iconBadgeStyle(cardColors.employees.primary)}
                 >
@@ -236,7 +236,7 @@ const DashboardPage = ({ user }) => {
             <Card
               hoverable
               style={actionCardStyle}
-              bodyStyle={{ padding: 24 }}
+              styles={{ body: { padding: 24 } }}
               onClick={goVoting}
               onMouseEnter={(e) => {
                 Object.assign(e.currentTarget.style, cardHoverStyle);
@@ -247,7 +247,7 @@ const DashboardPage = ({ user }) => {
                 e.currentTarget.style.borderColor = "#e2e8f0";
               }}
             >
-              <Space direction="vertical" size="large" style={{ width: "100%" }}>
+              <Space orientation="vertical" size="large" style={{ width: "100%" }}>
                 <div
                   style={iconBadgeStyle(cardColors.voting.primary)}
                 >
@@ -284,7 +284,7 @@ const DashboardPage = ({ user }) => {
             <Card
               hoverable
               style={actionCardStyle}
-              bodyStyle={{ padding: 24 }}
+              styles={{ body: { padding: 24 } }}
               onClick={goWinners}
               onMouseEnter={(e) => {
                 Object.assign(e.currentTarget.style, cardHoverStyle);
@@ -295,7 +295,7 @@ const DashboardPage = ({ user }) => {
                 e.currentTarget.style.borderColor = "#e2e8f0";
               }}
             >
-              <Space direction="vertical" size="large" style={{ width: "100%" }}>
+              <Space orientation="vertical" size="large" style={{ width: "100%" }}>
                 <div
                   style={iconBadgeStyle(cardColors.winners.primary)}
                 >
@@ -344,7 +344,7 @@ const DashboardPage = ({ user }) => {
                 border: "none",
                 boxShadow: "0 2px 8px rgba(59, 130, 246, 0.2)",
               }}
-              bodyStyle={{ padding: 24 }}
+              styles={{ body: { padding: 24 } }}
             >
               <Row gutter={16} align="middle">
                 <Col flex="auto">

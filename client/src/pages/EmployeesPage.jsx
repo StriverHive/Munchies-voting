@@ -65,6 +65,7 @@ const EmployeesPage = () => {
   // CSV bulk create
   const [csvFile, setCsvFile] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [bulkResult, setBulkResult] = useState(null);
 
   // Batch update CSV
   const [batchCsvFile, setBatchCsvFile] = useState(null);
@@ -151,7 +152,25 @@ const EmployeesPage = () => {
 
   const openBulkModal = () => {
     setCsvFile(null);
+    setBulkResult(null);
     setBulkModalVisible(true);
+  };
+
+  const downloadBulkTemplate = () => {
+    const codes = locations.map((l) => l.code).filter(Boolean);
+    const first = codes[0] || "DEMO-DHK-01";
+    const second = codes.slice(0, 2).join(";") || "DEMO-DHK-01;DEMO-UTT-02";
+    const csv = [
+      "firstName,lastName,email,employeeId,locationCodes",
+      `John,Smith,john.smith@example.com,EMP001,${first}`,
+      `Jane,Doe,jane.doe@example.com,EMP002,"${second}"`,
+    ].join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "employees-template.csv";
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const closeBulkModal = () => {
@@ -283,16 +302,15 @@ const EmployeesPage = () => {
           },
         }
       );
-      message.success(res.data.message || "Bulk upload successful");
-      if (res.data.failed && res.data.failed > 0) {
-        console.warn("Bulk upload errors:", res.data.errors);
-        message.warning(
-          `${res.data.failed} rows could not be imported. Check server logs for details.`
-        );
-      }
-      setCsvFile(null);
-      closeBulkModal();
       fetchEmployees(currentPage, pageSize, searchTerm);
+      if (res.data.failed > 0) {
+        setBulkResult(res.data);
+        message.warning(`${res.data.failed} row(s) could not be imported. See details below.`);
+      } else {
+        message.success(`${res.data.created} employee(s) imported`);
+        setCsvFile(null);
+        closeBulkModal();
+      }
     } catch (error) {
       console.error("Bulk upload error:", error);
       const msg = error.response?.data?.message || "Failed to upload CSV";
@@ -484,7 +502,7 @@ const EmployeesPage = () => {
     <div style={{ padding: "24px", background: "#f0f2f5", minHeight: "100vh" }}>
       {/* Header Section */}
       <Card
-        bordered={false}
+        variant="borderless"
         style={{
           marginBottom: 24,
           borderRadius: 8,
@@ -493,7 +511,7 @@ const EmployeesPage = () => {
       >
         <Row align="middle" justify="space-between">
           <Col>
-            <Space direction="vertical" size={0}>
+            <Space orientation="vertical" size={0}>
               <Button
                 type="text"
                 icon={<ArrowLeftOutlined />}
@@ -545,32 +563,32 @@ const EmployeesPage = () => {
       {/* Statistics Cards */}
       <Row gutter={16} style={{ marginBottom: 24 }}>
         <Col span={8}>
-          <Card bordered={false} style={{ borderRadius: 8 }}>
+          <Card variant="borderless" style={{ borderRadius: 8 }}>
             <Statistic
               title="Total Employees"
               value={totalEmployees}
               prefix={<TeamOutlined />}
-              valueStyle={{ color: "#1890ff" }}
+              styles={{ content: { color: "#1890ff" } }}
             />
           </Card>
         </Col>
         <Col span={8}>
-          <Card bordered={false} style={{ borderRadius: 8 }}>
+          <Card variant="borderless" style={{ borderRadius: 8 }}>
             <Statistic
               title="Active Locations"
               value={locations.length}
               prefix={<EnvironmentOutlined />}
-              valueStyle={{ color: "#52c41a" }}
+              styles={{ content: { color: "#52c41a" } }}
             />
           </Card>
         </Col>
         <Col span={8}>
-          <Card bordered={false} style={{ borderRadius: 8 }}>
+          <Card variant="borderless" style={{ borderRadius: 8 }}>
             <Statistic
               title="Current Page"
               value={currentPage}
               suffix={`/ ${Math.ceil(totalEmployees / pageSize)}`}
-              valueStyle={{ color: "#fa8c16" }}
+              styles={{ content: { color: "#fa8c16" } }}
             />
           </Card>
         </Col>
@@ -578,7 +596,7 @@ const EmployeesPage = () => {
 
       {/* Main Table Card */}
       <Card
-        bordered={false}
+        variant="borderless"
         style={{ borderRadius: 8, boxShadow: "0 1px 2px rgba(0,0,0,0.03)" }}
       >
         <div style={{ marginBottom: 16 }}>
@@ -741,8 +759,15 @@ const EmployeesPage = () => {
               <Text code>firstName,lastName,email,employeeId,locationCodes</Text>
               <p style={{ marginTop: 8 }}>
                 <strong>locationCodes</strong> should be store codes separated by
-                comma or semicolon (e.g., <Text code>DON;SHF</Text>)
+                comma or semicolon (e.g., <Text code>DEMO-DHK-01;DEMO-UTT-02</Text>)
               </p>
+              <Button
+                icon={<DownloadOutlined />}
+                onClick={downloadBulkTemplate}
+                style={{ marginTop: 4 }}
+              >
+                Download Template
+              </Button>
             </div>
           }
           type="info"
@@ -755,6 +780,7 @@ const EmployeesPage = () => {
           maxCount={1}
           beforeUpload={() => false}
           onChange={(info) => {
+            setBulkResult(null);
             if (info.fileList.length > 0) {
               setCsvFile(info.fileList[0].originFileObj);
             } else {
@@ -774,13 +800,36 @@ const EmployeesPage = () => {
           </p>
         </Dragger>
 
-        {csvFile && (
+        {csvFile && !bulkResult && (
           <Alert
             message={`File selected: ${csvFile.name}`}
             type="success"
             showIcon
             style={{ marginTop: 16 }}
           />
+        )}
+
+        {bulkResult && (
+          <>
+            <Alert
+              message={`${bulkResult.created} created, ${bulkResult.failed} failed (of ${bulkResult.totalRows} rows)`}
+              description="Fix the rows below in your CSV and upload again. Rows already created will be reported as existing."
+              type={bulkResult.created > 0 ? "warning" : "error"}
+              showIcon
+              style={{ marginTop: 16, marginBottom: 12 }}
+            />
+            <Table
+              size="small"
+              rowKey={(r) => `${r.rowNumber}-${r.employeeId}`}
+              dataSource={bulkResult.errors}
+              pagination={{ pageSize: 5, hideOnSinglePage: true }}
+              columns={[
+                { title: "Row #", dataIndex: "rowNumber", width: 70 },
+                { title: "Employee ID", dataIndex: "employeeId", width: 120, render: (v) => v || "-" },
+                { title: "Reason", dataIndex: "reason" },
+              ]}
+            />
+          </>
         )}
       </Modal>
 

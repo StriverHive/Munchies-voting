@@ -45,6 +45,7 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   DownloadOutlined,
+  ReloadOutlined,
 } from "@ant-design/icons";
 import api from "../api";
 import dayjs from "dayjs";
@@ -473,6 +474,72 @@ const VotingManagementPage = () => {
     }
   };
 
+  // 🔹 Invite tracking (who got the invite, resend)
+  const [trackVote, setTrackVote] = useState(null);
+  const [trackData, setTrackData] = useState([]);
+  const [trackHasEnded, setTrackHasEnded] = useState(false);
+  const [trackLoading, setTrackLoading] = useState(false);
+  const [trackSelected, setTrackSelected] = useState([]);
+  const [resending, setResending] = useState(false);
+
+  const loadInvites = async (vote) => {
+    try {
+      setTrackLoading(true);
+      const res = await api.get(`/votes/${vote._id}/invites`);
+      setTrackData(res.data.invites || []);
+      setTrackHasEnded(Boolean(res.data.hasEnded));
+    } catch (error) {
+      message.error(error.response?.data?.message || "Failed to load invites.");
+    } finally {
+      setTrackLoading(false);
+    }
+  };
+
+  const openInviteTracking = (vote) => {
+    setTrackVote(vote);
+    setTrackSelected([]);
+    setTrackData([]);
+    loadInvites(vote);
+  };
+
+  const closeInviteTracking = () => {
+    if (resending) return;
+    setTrackVote(null);
+    setTrackSelected([]);
+  };
+
+  const resendInvites = async (employeeIds) => {
+    if (!trackVote || employeeIds.length === 0) return;
+    try {
+      setResending(true);
+      const res = await api.post(`/votes/${trackVote._id}/send-invites`, {
+        sendMode: "selected",
+        selectedEmployeeIds: employeeIds,
+      });
+      const { successCount = 0, failureCount = 0 } = res.data || {};
+      if (failureCount > 0) message.warning(`Sent ${successCount}, failed ${failureCount}`);
+      else message.success(`Invite sent to ${successCount} employee(s)`);
+      setTrackSelected([]);
+      await Promise.all([loadInvites(trackVote), fetchVotes()]);
+    } catch (error) {
+      message.error(error.response?.data?.message || "Failed to resend invites.");
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const inviteStatusTag = (row) => {
+    if (row.voted) return <Tag color="green">Voted</Tag>;
+    if (row.status === "sent") return <Tag color="blue">Sent</Tag>;
+    if (row.status === "failed")
+      return (
+        <Tooltip title={row.lastError}>
+          <Tag color="red">Failed</Tag>
+        </Tooltip>
+      );
+    return <Tag>Not sent</Tag>;
+  };
+
   const openReportPage = (vote) => {
     navigate(`/voting/${vote._id}/report`);
   };
@@ -897,6 +964,9 @@ const VotingManagementPage = () => {
             case "sendInvites":
               handleSendInvites(record);
               break;
+            case "trackInvites":
+              openInviteTracking(record);
+              break;
             case "report":
               openReportPage(record);
               break;
@@ -924,20 +994,44 @@ const VotingManagementPage = () => {
               </span>
             ),
           },
-          {
-            key: "sendInvites",
-            label: (
-              <span>
-                {sendingInviteId === record._id ? (
-                  <LoadingOutlined style={{ marginRight: 8 }} />
-                ) : (
-                  <MailOutlined style={{ marginRight: 8 }} />
-                )}
-                {sendingInviteId === record._id ? "Sending..." : "Send Invites"}
-              </span>
-            ),
-            disabled: sendingInviteId === record._id,
-          },
+          record.invitesSentCount > 0
+            ? {
+                key: "trackInvites",
+                label: (
+                  <span>
+                    <CheckCircleOutlined style={{ marginRight: 8, color: "#52c41a" }} />
+                    Already Sent ({record.invitesSentCount}/{record.totalVoters})
+                  </span>
+                ),
+              }
+            : {
+                key: "sendInvites",
+                label: (
+                  <span>
+                    {sendingInviteId === record._id ? (
+                      <LoadingOutlined style={{ marginRight: 8 }} />
+                    ) : (
+                      <MailOutlined style={{ marginRight: 8 }} />
+                    )}
+                    {sendingInviteId === record._id ? "Sending..." : "Send Invites"}
+                  </span>
+                ),
+                disabled: sendingInviteId === record._id,
+              },
+          ...(record.invitesSentCount > 0
+            ? [
+                {
+                  key: "sendInvites",
+                  label: (
+                    <span>
+                      <MailOutlined style={{ marginRight: 8 }} />
+                      Send Email…
+                    </span>
+                  ),
+                  disabled: sendingInviteId === record._id,
+                },
+              ]
+            : []),
           {
             key: "report",
             label: (
@@ -1072,7 +1166,7 @@ const VotingManagementPage = () => {
           background:
             "radial-gradient(1200px 400px at 10% 0%, rgba(59,130,246,0.12) 0%, rgba(255,255,255,0) 55%), radial-gradient(900px 360px at 90% 0%, rgba(99,102,241,0.10) 0%, rgba(255,255,255,0) 55%), linear-gradient(135deg, #ffffff 0%, #f8fafc 45%, #ffffff 100%)",
         }}
-        bodyStyle={{ padding: 22 }}
+        styles={{ body: { padding: 22 } }}
       >
         {/* Header */}
         <div
@@ -1120,7 +1214,7 @@ const VotingManagementPage = () => {
                 border: "1px solid #eef2f7",
                 boxShadow: "0 6px 18px rgba(15, 23, 42, 0.06)",
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Statistic
                 title={<Text type="secondary">Total Votes</Text>}
@@ -1138,7 +1232,7 @@ const VotingManagementPage = () => {
                 border: "1px solid #eef2f7",
                 boxShadow: "0 6px 18px rgba(15, 23, 42, 0.06)",
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Statistic
                 title={<Text type="secondary">Active</Text>}
@@ -1156,7 +1250,7 @@ const VotingManagementPage = () => {
                 border: "1px solid #eef2f7",
                 boxShadow: "0 6px 18px rgba(15, 23, 42, 0.06)",
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Statistic
                 title={<Text type="secondary">Ended</Text>}
@@ -1174,7 +1268,7 @@ const VotingManagementPage = () => {
                 border: "1px solid #eef2f7",
                 boxShadow: "0 6px 18px rgba(15, 23, 42, 0.06)",
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Statistic
                 title={<Text type="secondary">Stores</Text>}
@@ -1193,7 +1287,7 @@ const VotingManagementPage = () => {
             border: "1px solid #eef2f7",
             boxShadow: "0 10px 22px rgba(15, 23, 42, 0.06)",
           }}
-          bodyStyle={{ padding: 16 }}
+          styles={{ body: { padding: 16 } }}
           title={
             <Space size={10}>
               <Badge color="#2563eb" />
@@ -1602,6 +1696,95 @@ const VotingManagementPage = () => {
         </Space>
       </Modal>
 
+      {/* Invite Tracking Modal */}
+      <Modal
+        title={trackVote ? `Invites - ${trackVote.name}` : "Invites"}
+        open={Boolean(trackVote)}
+        onCancel={closeInviteTracking}
+        width={860}
+        maskClosable={!resending}
+        closable={!resending}
+        footer={
+          <Space wrap>
+            <Button icon={<ReloadOutlined />} onClick={() => loadInvites(trackVote)} disabled={resending}>
+              Refresh
+            </Button>
+            <Button
+              disabled={trackHasEnded || resending}
+              onClick={() =>
+                resendInvites(
+                  trackData
+                    .filter((r) => !r.voted && r.status !== "sent")
+                    .map((r) => String(r.employee._id))
+                )
+              }
+            >
+              Send to not-sent / failed
+            </Button>
+            <Button
+              type="primary"
+              icon={<MailOutlined />}
+              loading={resending}
+              disabled={trackHasEnded || trackSelected.length === 0}
+              onClick={() => resendInvites(trackSelected)}
+            >
+              Resend to selected ({trackSelected.length})
+            </Button>
+          </Space>
+        }
+      >
+        <Space size={8} wrap style={{ marginBottom: 12 }}>
+          <Tag color="blue">Sent: {trackData.filter((r) => r.status === "sent").length}</Tag>
+          <Tag color="green">Voted: {trackData.filter((r) => r.voted).length}</Tag>
+          <Tag color="red">Failed: {trackData.filter((r) => r.status === "failed").length}</Tag>
+          <Tag>Not sent: {trackData.filter((r) => r.status === "not_sent").length}</Tag>
+          {trackHasEnded && <Text type="secondary">Voting has ended — resending is disabled.</Text>}
+        </Space>
+        <Table
+          size="small"
+          rowKey={(r) => String(r.employee._id)}
+          loading={trackLoading}
+          dataSource={trackData}
+          pagination={{ pageSize: 10 }}
+          rowSelection={{
+            selectedRowKeys: trackSelected,
+            onChange: setTrackSelected,
+            getCheckboxProps: (r) => ({ disabled: r.voted || trackHasEnded }),
+          }}
+          columns={[
+            {
+              title: "Employee",
+              render: (_, r) => (
+                <span>
+                  {r.employee.firstName} {r.employee.lastName}{" "}
+                  <Text type="secondary">({r.employee.employeeId})</Text>
+                </span>
+              ),
+            },
+            { title: "Email", render: (_, r) => r.employee.email || <Text type="danger">Missing</Text> },
+            { title: "Status", render: (_, r) => inviteStatusTag(r) },
+            {
+              title: "Last sent",
+              render: (_, r) => (r.sentAt ? dayjs(r.sentAt).format("DD MMM YYYY, HH:mm") : "-"),
+            },
+            { title: "Times sent", dataIndex: "sendCount", align: "center" },
+            {
+              title: "",
+              render: (_, r) => (
+                <Button
+                  size="small"
+                  icon={<MailOutlined />}
+                  disabled={r.voted || trackHasEnded || resending}
+                  onClick={() => resendInvites([String(r.employee._id)])}
+                >
+                  {r.status === "sent" ? "Resend" : "Send"}
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </Modal>
+
       {/* Winner Modal */}
       <Modal
         title={currentWinnerVote ? `Winner - ${currentWinnerVote.name}` : "Winner"}
@@ -1628,7 +1811,7 @@ const VotingManagementPage = () => {
                 background: "#f8fafc",
                 marginBottom: 14,
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Row gutter={[12, 8]} align="middle">
                 <Col xs={24} md={10}>

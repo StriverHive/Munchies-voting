@@ -14,6 +14,11 @@ import {
   Col,
   List,
   Statistic,
+  Modal,
+  DatePicker,
+  Select,
+  Radio,
+  Form,
 } from "antd";
 import {
   ArrowLeftOutlined,
@@ -21,6 +26,9 @@ import {
   CalendarOutlined,
   EnvironmentOutlined,
   UserOutlined,
+  DownloadOutlined,
+  FilePdfOutlined,
+  FileExcelOutlined,
 } from "@ant-design/icons";
 import api from "../api";
 import { useNavigate } from "react-router-dom";
@@ -53,6 +61,69 @@ const WinnersHistoryPage = () => {
   useEffect(() => {
     fetchHistory();
   }, []);
+
+  const [downloading, setDownloading] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [month, setMonth] = useState(null); // dayjs or null = all months
+  const [branchId, setBranchId] = useState("all");
+  const [format, setFormat] = useState("pdf");
+
+  // Unique branches across all history entries
+  const branchOptions = useMemo(() => {
+    const map = new Map();
+    history.forEach((entry) =>
+      (entry.locations || []).forEach((loc) =>
+        map.set(loc.locationId, `${loc.name} (${loc.code})`)
+      )
+    );
+    return [
+      { value: "all", label: "All branches" },
+      ...[...map].map(([value, label]) => ({ value, label })),
+    ];
+  }, [history]);
+
+  const downloadHistory = async () => {
+    try {
+      setDownloading(true);
+      const params = { format };
+      const nameParts = ["winners-history"];
+      const labelParts = [];
+      if (month) {
+        params.from = month.startOf("month").toISOString();
+        params.to = month.add(1, "month").startOf("month").toISOString();
+        nameParts.push(month.format("YYYY-MM"));
+        labelParts.push(month.format("MMMM YYYY"));
+      } else {
+        labelParts.push("All months");
+      }
+      if (branchId !== "all") {
+        params.locationId = branchId;
+        const branchLabel = branchOptions.find((b) => b.value === branchId)?.label || "";
+        nameParts.push(branchLabel.replace(/[^\w-]+/g, "_"));
+        labelParts.push(branchLabel);
+      } else {
+        labelParts.push("All branches");
+      }
+      params.label = labelParts.join(" · ");
+
+      const res = await api.get("/votes/winners/history/export", {
+        params,
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${nameParts.join("-")}.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setDownloadOpen(false);
+    } catch (error) {
+      console.error("Download winners history error:", error);
+      message.error(`Failed to download ${format.toUpperCase()}.`);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   // 🔹 Back now goes to Voting Management page
   const goBack = () => {
@@ -102,7 +173,7 @@ const WinnersHistoryPage = () => {
             style={{ width: "100%", justifyContent: "space-between" }}
             wrap
           >
-            <Space direction="vertical" size={0}>
+            <Space orientation="vertical" size={0}>
               <Text strong style={{ fontSize: 15 }}>
                 {vote.name}
               </Text>
@@ -119,7 +190,7 @@ const WinnersHistoryPage = () => {
           </Space>
         ),
         children: (
-          <Space direction="vertical" size={14} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={14} style={{ width: "100%" }}>
             {locations.length === 0 ? (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -135,11 +206,11 @@ const WinnersHistoryPage = () => {
                     border: "1px solid rgba(0,0,0,0.06)",
                     overflow: "hidden",
                   }}
-                  bodyStyle={{ padding: 14 }}
+                  styles={{ body: { padding: 14 } }}
                 >
                   <Row align="middle" justify="space-between" gutter={[12, 12]}>
                     <Col>
-                      <Space direction="vertical" size={2}>
+                      <Space orientation="vertical" size={2}>
                         <Text strong style={{ fontSize: 14 }}>
                           {loc.name}{" "}
                           <Text type="secondary" style={{ fontWeight: 400 }}>
@@ -154,7 +225,7 @@ const WinnersHistoryPage = () => {
                     </Col>
                     <Col>
                       {loc.winner ? (
-                        <Space direction="vertical" size={2} align="end">
+                        <Space orientation="vertical" size={2} align="end">
                           {renderWinnerLine(loc.winner)}
                           <Space size={12} wrap>
                             <Tag color="default">
@@ -286,7 +357,7 @@ const WinnersHistoryPage = () => {
           borderRadius: 14,
           boxShadow: "0 6px 20px rgba(0,0,0,0.06)",
         }}
-        bodyStyle={{ padding: 18 }}
+        styles={{ body: { padding: 18 } }}
       >
         <div
           style={{
@@ -298,7 +369,7 @@ const WinnersHistoryPage = () => {
             flexWrap: "wrap",
           }}
         >
-          <Space direction="vertical" size={2}>
+          <Space orientation="vertical" size={2}>
             <Title level={3} style={{ marginBottom: 0 }}>
               Winner History
             </Title>
@@ -307,9 +378,19 @@ const WinnersHistoryPage = () => {
             </Text>
           </Space>
 
-          <Button icon={<ArrowLeftOutlined />} onClick={goBack}>
-            Back to Voting
-          </Button>
+          <Space wrap>
+            <Button
+              type="primary"
+              icon={<DownloadOutlined />}
+              disabled={history.length === 0}
+              onClick={() => setDownloadOpen(true)}
+            >
+              Download
+            </Button>
+            <Button icon={<ArrowLeftOutlined />} onClick={goBack}>
+              Back to Voting
+            </Button>
+          </Space>
         </div>
 
         {loading ? (
@@ -330,6 +411,41 @@ const WinnersHistoryPage = () => {
           />
         )}
       </Card>
+
+      <Modal
+        title="Download Winner Report"
+        open={downloadOpen}
+        onCancel={() => setDownloadOpen(false)}
+        onOk={downloadHistory}
+        okText="Download"
+        okButtonProps={{ icon: <DownloadOutlined />, loading: downloading }}
+      >
+        <Form layout="vertical">
+          <Form.Item label="Month" help="Leave empty to include all months">
+            <DatePicker
+              picker="month"
+              value={month}
+              onChange={setMonth}
+              allowClear
+              style={{ width: "100%" }}
+              placeholder="All months"
+            />
+          </Form.Item>
+          <Form.Item label="Branch">
+            <Select value={branchId} onChange={setBranchId} options={branchOptions} />
+          </Form.Item>
+          <Form.Item label="Format">
+            <Radio.Group value={format} onChange={(e) => setFormat(e.target.value)}>
+              <Radio.Button value="pdf">
+                <FilePdfOutlined /> PDF
+              </Radio.Button>
+              <Radio.Button value="csv">
+                <FileExcelOutlined /> CSV
+              </Radio.Button>
+            </Radio.Group>
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };
