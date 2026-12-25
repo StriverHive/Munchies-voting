@@ -1,6 +1,7 @@
 // server/controllers/voteController.js
 const crypto = require("crypto");
 const mongoose = require("mongoose");
+const PDFDocument = require("pdfkit");
 const Vote = require("../models/Vote");
 const VoteCast = require("../models/VoteCast");
 const Location = require("../models/Location");
@@ -1232,13 +1233,16 @@ const getOfficialWinners = async (req, res) => {
   }
 };
 
-// GET /api/votes/winners/history
-// All past votes (ended) with store winners and nominee stats
-const getWinnersHistory = async (req, res) => {
-  try {
+// All past votes (ended) with store winners and nominee stats.
+// Optional: from/to (vote end date range) and locationId (single branch).
+const buildWinnersHistory = async (req, { from, to, locationId } = {}) => {
     const now = new Date();
+    const endAt = { $lt: now };
+    if (from) endAt.$gte = from;
+    if (to && to < now) endAt.$lt = to;
 
-    const filter = { ...createdByFilter(req), endAt: { $lt: now } };
+    const filter = { ...createdByFilter(req), endAt };
+    if (locationId) filter.locations = locationId;
     const votes = await Vote.find(filter)
       .populate("locations", "name code")
       .populate({
@@ -1286,6 +1290,7 @@ const getWinnersHistory = async (req, res) => {
 
       voteMeta.locations.forEach((loc) => {
         const locIdStr = String(loc._id);
+        if (locationId && locIdStr !== String(locationId)) return;
         const locSummary = locationSummaryMap.get(locIdStr);
         const locationTotal = locSummary ? locSummary.totalNomineeVotes : 0;
 
@@ -1363,14 +1368,132 @@ const getWinnersHistory = async (req, res) => {
       });
     }
 
-    return res.json({
-      history,
-    });
+    return history;
+};
+
+// GET /api/votes/winners/history
+const getWinnersHistory = async (req, res) => {
+  try {
+    const history = await buildWinnersHistory(req);
+    return res.json({ history });
   } catch (error) {
     console.error("Get winners history error:", error);
     return res.status(500).json({
       message: "Server error while fetching winners history",
     });
+  }
+};
+
+// GET /api/votes/winners/history/export?format=csv|pdf&from&to&locationId&label
+const exportWinnersHistory = async (req, res) => {
+  try {
+    const { format = "csv", from, to, locationId, label } = req.query;
+    if (!["csv", "pdf"].includes(format)) {
+      return res.status(400).json({ message: "format must be csv or pdf" });
+    }
+    const fromDate = from ? new Date(from) : null;
+    const toDate = to ? new Date(to) : null;
+    if ((fromDate && isNaN(fromDate)) || (toDate && isNaN(toDate))) {
+      return res.status(400).json({ message: "Invalid from/to date" });
+    }
+    if (locationId && !mongoose.Types.ObjectId.isValid(locationId)) {
+      return res.status(400).json({ message: "Invalid locationId" });
+    }
+
+    const history = await buildWinnersHistory(req, {
+      from: fromDate,
+      to: toDate,
+      locationId,
+    });
+
+    const fmtDate = (d) => {
+      if (!d) return "";
+      const x = new Date(d);
+      const p = (n) => String(n).padStart(2, "0");
+      return `${p(x.getDate())}/${p(x.getMonth() + 1)}/${x.getFullYear()} ${p(x.getHours())}:${p(x.getMinutes())}`;
+    };
+    const fullName = (n) => (n ? `${n.firstName || ""} ${n.lastName || ""}`.trim() : "");
+    const winnerStatus = (w) => (!w ? "No winner" : w.isAuto ? "Auto (top votes)" : "Announced");
+
+    const rows = [];
+    history.forEach(({ vote, locations }) => {
+      locations.forEach((loc) => {
+        rows.push({
+          vote: vote.name,
+          startAt: fmtDate(vote.startAt),
+          endAt: fmtDate(vote.endAt),
+          branch: `${loc.name} (${loc.code})`,
+          totalVotes: loc.totalVotes,
+          winner: fullName(loc.winner),
+          winnerId: loc.winner ? loc.winner.employeeId : "",
+          winnerVotes: loc.winner ? loc.winner.locationVotes : "",
+          winnerPct: loc.winner ? `${loc.winner.locationPercentage.toFixed(1)}%` : "",
+          status: winnerStatus(loc.winner),
+        });
+      });
+    });
+
+    const fileBase = "winners-history";
+
+    if (format === "csv") {
+      const esc = (v) => {
+        const s = v === null || v === undefined ? "" : String(v);
+        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const header = ["Vote", "Start", "End", "Branch", "Branch Votes", "Winner", "Winner Employee ID", "Winner Votes", "Winner %", "Status"];
+      const lines = [header.join(",")];
+      rows.forEach((r) =>
+        lines.push(
+          [r.vote, r.startAt, r.endAt, r.branch, r.totalVotes, r.winner, r.winnerId, r.winnerVotes, r.winnerPct, r.status]
+            .map(esc)
+            .join(",")
+        )
+      );
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${fileBase}.csv"`);
+      // BOM so Excel opens UTF-8 names correctly
+      return res.send("\uFEFF" + lines.join("\r\n"));
+    }
+
+    const doc = new PDFDocument({ size: "A4", margin: 40 });
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${fileBase}.pdf"`);
+    doc.pipe(res);
+
+    doc.fontSize(18).text("Winner Report");
+    doc.moveDown(0.2).fontSize(10).fillColor("#555").text(label || "All months · All branches");
+    doc.text(`Generated ${fmtDate(new Date())}`).fillColor("#000").moveDown();
+
+    if (!rows.length) {
+      doc.fontSize(12).text("No completed votes match these filters.");
+    }
+
+    let lastVote = null;
+    rows.forEach((r) => {
+      if (doc.y > 740) doc.addPage();
+      if (r.vote !== lastVote) {
+        lastVote = r.vote;
+        doc.moveDown(0.5).fontSize(13).fillColor("#000").text(r.vote);
+        doc.fontSize(9).fillColor("#666").text(`${r.startAt} — ${r.endAt}`).moveDown(0.3);
+      }
+      doc.fontSize(10).fillColor("#000").text(r.branch, { continued: true }).fillColor("#666").text(`   ${r.totalVotes} votes`);
+      doc
+        .fillColor("#000")
+        .text(
+          r.winner
+            ? `   Winner: ${r.winner} (${r.winnerId}) · ${r.winnerVotes} votes · ${r.winnerPct} · ${r.status}`
+            : "   No winner"
+        )
+        .moveDown(0.3);
+    });
+
+    doc.end();
+  } catch (error) {
+    console.error("Export winners history error:", error);
+    if (!res.headersSent) {
+      return res.status(500).json({ message: "Server error while exporting winners history" });
+    }
+    res.end();
   }
 };
 
@@ -2912,6 +3035,7 @@ module.exports = {
   announceWinner,
   getOfficialWinners,
   getWinnersHistory,
+  exportWinnersHistory,
   getPublicVoteSummary,
   checkEmployeeEligibility,
   castVote,

@@ -165,7 +165,7 @@ const VotingReportPage = () => {
         fixed: "left",
         width: 220,
         render: (_, record) => (
-          <Space direction="vertical" size={0}>
+          <Space orientation="vertical" size={0}>
             <Text strong>
               {record.firstName} {record.lastName}
             </Text>
@@ -238,7 +238,7 @@ const VotingReportPage = () => {
           background:
             "linear-gradient(135deg, #ffffff 0%, #f8fafc 45%, #eff6ff 100%)",
         }}
-        bodyStyle={{ padding: 22 }}
+        styles={{ body: { padding: 22 } }}
       >
         {/* Header */}
         <div
@@ -251,7 +251,7 @@ const VotingReportPage = () => {
             flexWrap: "wrap",
           }}
         >
-          <Space direction="vertical" size={2}>
+          <Space orientation="vertical" size={2}>
             <Title level={3} style={{ margin: 0 }}>
               {vote?.name || "Vote Report"}
             </Title>
@@ -285,11 +285,11 @@ const VotingReportPage = () => {
                 border: "1px solid rgba(0,0,0,0.06)",
                 marginBottom: 16,
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Row gutter={[12, 12]}>
                 <Col xs={24} md={10}>
-                  <Space direction="vertical" size={2}>
+                  <Space orientation="vertical" size={2}>
                     <Text type="secondary">
                       <CalendarOutlined /> Voting window
                     </Text>
@@ -381,7 +381,7 @@ const VotingReportPage = () => {
                 borderRadius: 14,
                 border: "1px solid rgba(0,0,0,0.06)",
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Table
                 rowKey="_id"
@@ -416,7 +416,7 @@ const VotingReportPage = () => {
               borderRadius: 14,
               border: "1px solid rgba(0,0,0,0.06)",
             }}
-            bodyStyle={{ padding: 12 }}
+            styles={{ body: { padding: 12 } }}
           >
             <Table
               rowKey={(record) => record.employee?._id || Math.random()}

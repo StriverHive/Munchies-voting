@@ -223,7 +223,7 @@ const WinnersPage = () => {
   const voteIsActive = currentData?.vote?.isActive;
 
   const headerRight = (
-    <Space direction="vertical" size={10} style={{ alignItems: "flex-end" }}>
+    <Space orientation="vertical" size={10} style={{ alignItems: "flex-end" }}>
       <Select
         style={{ minWidth: 320 }}
         placeholder="Select a vote"
@@ -262,7 +262,7 @@ const WinnersPage = () => {
         border: "1px solid rgba(0,0,0,0.06)",
         marginBottom: 16,
       }}
-      bodyStyle={{ padding: 14 }}
+      styles={{ body: { padding: 14 } }}
     >
       {loadingVotes || loadingWinners ? (
         <Skeleton active paragraph={{ rows: 5 }} />
@@ -275,7 +275,7 @@ const WinnersPage = () => {
         <>
           <Row gutter={[12, 12]} align="middle">
             <Col xs={24} md={10}>
-              <Space direction="vertical" size={4}>
+              <Space orientation="vertical" size={4}>
                 <Space size={10} wrap>
                   <Title level={4} style={{ margin: 0 }}>
                     {voteTitle}
@@ -359,7 +359,7 @@ const WinnersPage = () => {
           marginBottom: 12,
           overflow: "hidden",
         }}
-        bodyStyle={{ padding: 14 }}
+        styles={{ body: { padding: 14 } }}
         title={
           <Space size={10} wrap>
             <Text strong style={{ fontSize: 14 }}>
@@ -399,7 +399,7 @@ const WinnersPage = () => {
               background: "rgba(34,197,94,0.06)",
               marginBottom: 12,
             }}
-            bodyStyle={{ padding: 12 }}
+            styles={{ body: { padding: 12 } }}
           >
             <Space size={10} wrap>
               <TrophyOutlined />
@@ -444,7 +444,7 @@ const WinnersPage = () => {
                     borderBottom: "1px solid rgba(0,0,0,0.05)",
                   }}
                   extra={
-                    <Space direction="vertical" size={6}>
+                    <Space orientation="vertical" size={6}>
                       <Button
                         size="small"
                         type="link"
@@ -463,7 +463,7 @@ const WinnersPage = () => {
                     </Space>
                   }
                 >
-                  <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                  <Space orientation="vertical" size={4} style={{ width: "100%" }}>
                     <Space size={8} wrap>
                       {nominee.isTop && (
                         <Tag color="gold" style={{ borderRadius: 999 }}>
@@ -531,7 +531,7 @@ const WinnersPage = () => {
             background:
               "linear-gradient(135deg, #ffffff 0%, #f8fafc 45%, #eff6ff 100%)",
           }}
-          bodyStyle={{ padding: 22 }}
+          styles={{ body: { padding: 22 } }}
         >
           {/* Header */}
           <div
@@ -544,7 +544,7 @@ const WinnersPage = () => {
               flexWrap: "wrap",
             }}
           >
-            <Space direction="vertical" size={2}>
+            <Space orientation="vertical" size={2}>
               <Title level={3} style={{ margin: 0 }}>
                 Winners & Results
               </Title>
@@ -601,7 +601,7 @@ const WinnersPage = () => {
                 marginBottom: 12,
                 background: "linear-gradient(135deg, #ffffff 0%, #f8fafc 60%, #eff6ff 100%)",
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Row gutter={[12, 12]}>
                 <Col xs={24} sm={8}>

@@ -97,7 +97,7 @@ const OfficialWinnersPage = () => {
       {data && (
         <>
           <Card type="inner" style={{ marginBottom: 16 }}>
-            <Space direction="vertical" size={4}>
+            <Space orientation="vertical" size={4}>
               <Text>
                 <strong>Vote:</strong> {data.vote?.name || "-"}
               </Text>
@@ -135,7 +135,7 @@ const OfficialWinnersPage = () => {
                 )}
 
                 {loc.winner && (
-                  <Space direction="vertical" size={4}>
+                  <Space orientation="vertical" size={4}>
                     <Text>
                       <strong>Winner:</strong>{" "}
                       {loc.winner.firstName} {loc.winner.lastName} (

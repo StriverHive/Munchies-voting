@@ -1636,7 +1636,7 @@ const VotingManagementPage = () => {
         maskClosable={!sendInvitesModalLoading}
         closable={!sendInvitesModalLoading}
       >
-        <Space direction="vertical" style={{ width: "100%" }} size="middle">
+        <Space orientation="vertical" style={{ width: "100%" }} size="middle">
           {sendInvitesModalLoading && (
             <div style={{ padding: "12px 0", textAlign: "center" }}>
               <Text type="secondary">Sending… Please do not refresh or close this page.</Text>
@@ -1651,7 +1651,7 @@ const VotingManagementPage = () => {
             }}
           >
             <Radio.Group value={sendModeSelection} onChange={(e) => setSendModeSelection(e.target.value)}>
-              <Space direction="vertical">
+              <Space orientation="vertical">
                 <Radio value="all">Send to all voters of this vote</Radio>
                 <Radio value="selected">Send only to selected employees</Radio>
                 <Radio value="notifyWinners" disabled={!currentVoteForInvites || !currentVoteForInvites.hasEnded}>
@@ -1987,7 +1987,7 @@ const VotingManagementPage = () => {
             onChange={(e) => setExportType(e.target.value)}
             style={{ width: "100%" }}
           >
-            <Space direction="vertical" style={{ width: "100%" }}>
+            <Space orientation="vertical" style={{ width: "100%" }}>
               <Radio value="both" style={{ width: "100%" }}>
                 <div>
                   <Text strong>Both (Full Data + Winners Summary)</Text>

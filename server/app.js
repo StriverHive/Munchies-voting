@@ -25,6 +25,10 @@ app.use("/api/employees", employeeRoutes);
 app.use("/api/votes", voteRoutes);
 app.use("/api/test-email", emailTestRoutes);
 
+app.use("/api", (req, res) => {
+  res.status(404).json({ message: `API route not found: ${req.method} ${req.originalUrl}` });
+});
+
 if (process.env.NODE_ENV !== "test") {
   app.get("*", (req, res) => {
     res.sendFile(path.join(__dirname, "../client/build/index.html"));

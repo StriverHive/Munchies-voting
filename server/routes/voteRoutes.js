@@ -14,6 +14,7 @@ const {
   announceWinner,
   getOfficialWinners,
   getWinnersHistory,
+  exportWinnersHistory,
   getPublicVoteSummary,
   checkEmployeeEligibility,
   castVote,
@@ -27,6 +28,7 @@ const {
 
 // 🔹 Global winners history – must be BEFORE any `/:id` routes
 router.get("/winners/history", requireAuth, getWinnersHistory);
+router.get("/winners/history/export", requireAuth, exportWinnersHistory);
 
 // 🔹 Export votes to CSV – must be BEFORE any `/:id` routes
 router.post("/export-csv", requireAuth, exportVotesCSV);

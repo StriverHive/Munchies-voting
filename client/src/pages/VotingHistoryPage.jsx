@@ -250,11 +250,11 @@ const VotingHistoryPage = () => {
           overflow: "hidden",
           marginBottom: 12,
         }}
-        bodyStyle={{ padding: 14 }}
+        styles={{ body: { padding: 14 } }}
       >
         <Row align="middle" justify="space-between" gutter={[12, 12]}>
           <Col>
-            <Space direction="vertical" size={2}>
+            <Space orientation="vertical" size={2}>
               <Text strong style={{ fontSize: 14 }}>
                 {name} <Text type="secondary">({code})</Text>
               </Text>
@@ -266,7 +266,7 @@ const VotingHistoryPage = () => {
 
           <Col>
             {officialWinner ? (
-              <Space direction="vertical" size={4} align="end">
+              <Space orientation="vertical" size={4} align="end">
                 <Tag color="green" icon={<TrophyOutlined />}>
                   Winner{officialWinner.isAuto ? " (auto)" : ""}
                 </Tag>
@@ -290,7 +290,7 @@ const VotingHistoryPage = () => {
                 </Space>
               </Space>
             ) : topNominees && topNominees.length > 0 ? (
-              <Space direction="vertical" size={4} align="end">
+              <Space orientation="vertical" size={4} align="end">
                 <Tag color="gold">
                   {voteHasEnded ? "Top votes (tie)" : "Current leader"}
                 </Tag>
@@ -362,7 +362,7 @@ const VotingHistoryPage = () => {
                     </Button>
                   }
                 >
-                  <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                  <Space orientation="vertical" size={4} style={{ width: "100%" }}>
                     <Space size={8} wrap>
                       {nominee.isTop && (
                         <Tag color="gold" style={{ borderRadius: 999 }}>
@@ -477,7 +477,7 @@ const VotingHistoryPage = () => {
       title: "Window",
       key: "window",
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <Text type="secondary">
             <CalendarOutlined /> Start: {formatDateTimeUK(record.startAt)}
           </Text>
@@ -557,7 +557,7 @@ const VotingHistoryPage = () => {
             background:
               "linear-gradient(135deg, #ffffff 0%, #f8fafc 45%, #eff6ff 100%)",
           }}
-          bodyStyle={{ padding: 22 }}
+          styles={{ body: { padding: 22 } }}
         >
           <div
             style={{
@@ -569,7 +569,7 @@ const VotingHistoryPage = () => {
               flexWrap: "wrap",
             }}
           >
-            <Space direction="vertical" size={2}>
+            <Space orientation="vertical" size={2}>
               <Title level={3} style={{ margin: 0 }}>
                 Voting History
               </Title>
@@ -637,11 +637,11 @@ const VotingHistoryPage = () => {
                 marginBottom: 14,
                 border: "1px solid rgba(0,0,0,0.06)",
               }}
-              bodyStyle={{ padding: 14 }}
+              styles={{ body: { padding: 14 } }}
             >
               <Row gutter={[12, 12]}>
                 <Col xs={24} md={10}>
-                  <Space direction="vertical" size={2}>
+                  <Space orientation="vertical" size={2}>
                     <Text type="secondary">Vote</Text>
                     <Text strong style={{ fontSize: 16 }}>
                       {winnerData.vote.name}
@@ -685,7 +685,7 @@ const VotingHistoryPage = () => {
 
             {/* Locations */}
             {winnerData.locations && winnerData.locations.length > 0 ? (
-              <Space direction="vertical" size={12} style={{ width: "100%" }}>
+              <Space orientation="vertical" size={12} style={{ width: "100%" }}>
                 {winnerData.locations.map((loc) => renderWinnerLocationCard(loc))}
               </Space>
             ) : (

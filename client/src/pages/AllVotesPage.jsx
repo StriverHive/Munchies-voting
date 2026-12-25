@@ -485,7 +485,7 @@ const AllVotesPage = () => {
                     }}
                   >
                     <div>
-                      <Space direction="vertical" size={0}>
+                      <Space orientation="vertical" size={0}>
                         <span>
                           {nominee.isTop && (
                             <Tag color="gold" style={{ marginRight: 4 }}>
@@ -663,7 +663,7 @@ const AllVotesPage = () => {
           background:
             "linear-gradient(135deg, #f9fafb 0%, #eff6ff 50%, #ffffff 100%)",
         }}
-        bodyStyle={{ padding: 24 }}
+        styles={{ body: { padding: 24 } }}
       >
         {/* Page navbar/header inside the page */}
         <div
@@ -701,7 +701,7 @@ const AllVotesPage = () => {
           style={{
             borderRadius: 12,
           }}
-          bodyStyle={{ padding: 16 }}
+          styles={{ body: { padding: 16 } }}
         >
           {sortedVotes.length === 0 ? (
             <div
@@ -763,7 +763,7 @@ const AllVotesPage = () => {
         maskClosable={!sendInvitesModalLoading}
         closable={!sendInvitesModalLoading}
       >
-        <Space direction="vertical" style={{ width: "100%" }} size="middle">
+        <Space orientation="vertical" style={{ width: "100%" }} size="middle">
           {sendInvitesModalLoading && (
             <div style={{ padding: "12px 0", textAlign: "center" }}>
               <Text type="secondary">Sending… Please do not refresh or close this page.</Text>
@@ -773,7 +773,7 @@ const AllVotesPage = () => {
             value={sendModeSelection}
             onChange={(e) => setSendModeSelection(e.target.value)}
           >
-            <Space direction="vertical">
+            <Space orientation="vertical">
               <Radio value="all">Send to all voters of this vote</Radio>
               <Radio value="selected">Send only to selected employees</Radio>
             </Space>
@@ -786,7 +786,7 @@ const AllVotesPage = () => {
           )}
 
           {sendModeSelection === "selected" && (
-            <Space direction="vertical" style={{ width: "100%" }}>
+            <Space orientation="vertical" style={{ width: "100%" }}>
               <Text type="secondary">Select employees to send email</Text>
               <select
                 multiple
@@ -835,7 +835,7 @@ const AllVotesPage = () => {
         ) : (
           <>
             <Space
-              direction="vertical"
+              orientation="vertical"
               size={4}
               style={{ marginBottom: 16 }}
             >
