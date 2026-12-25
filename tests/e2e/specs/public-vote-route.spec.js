@@ -10,3 +10,4 @@ test.describe("Public vote page (E2E smoke)", () => {
     await expect(page.getByText(/private employee ballot/i)).toBeVisible();
   });
 });
+ 

@@ -1,7 +1,7 @@
 // server/controllers/voteController.js
 const crypto = require("crypto");
 const mongoose = require("mongoose");
-const PDFDocument = require("pdfkit");
+const { writeWinnersPdf } = require("../utils/winnersPdf");
 const Vote = require("../models/Vote");
 const VoteCast = require("../models/VoteCast");
 const Location = require("../models/Location");
@@ -1455,39 +1455,9 @@ const exportWinnersHistory = async (req, res) => {
       return res.send("\uFEFF" + lines.join("\r\n"));
     }
 
-    const doc = new PDFDocument({ size: "A4", margin: 40 });
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename="${fileBase}.pdf"`);
-    doc.pipe(res);
-
-    doc.fontSize(18).text("Winner Report");
-    doc.moveDown(0.2).fontSize(10).fillColor("#555").text(label || "All months · All branches");
-    doc.text(`Generated ${fmtDate(new Date())}`).fillColor("#000").moveDown();
-
-    if (!rows.length) {
-      doc.fontSize(12).text("No completed votes match these filters.");
-    }
-
-    let lastVote = null;
-    rows.forEach((r) => {
-      if (doc.y > 740) doc.addPage();
-      if (r.vote !== lastVote) {
-        lastVote = r.vote;
-        doc.moveDown(0.5).fontSize(13).fillColor("#000").text(r.vote);
-        doc.fontSize(9).fillColor("#666").text(`${r.startAt} — ${r.endAt}`).moveDown(0.3);
-      }
-      doc.fontSize(10).fillColor("#000").text(r.branch, { continued: true }).fillColor("#666").text(`   ${r.totalVotes} votes`);
-      doc
-        .fillColor("#000")
-        .text(
-          r.winner
-            ? `   Winner: ${r.winner} (${r.winnerId}) · ${r.winnerVotes} votes · ${r.winnerPct} · ${r.status}`
-            : "   No winner"
-        )
-        .moveDown(0.3);
-    });
-
-    doc.end();
+    writeWinnersPdf(res, history, label);
   } catch (error) {
     console.error("Export winners history error:", error);
     if (!res.headersSent) {
